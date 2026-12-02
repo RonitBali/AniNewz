@@ -15,10 +15,12 @@ export default async function handler(req, res) {
         signal: AbortSignal.timeout(8000),
       });
       const html = await r.text();
-      const re = /anime_id:"([^"]+)",anilist_id:(\d+)/g;
+      // Some entries (e.g. ONE PIECE) have anilist_id:0 on reanime.cz, but their
+      // AniList cover URL still carries the real id ("/bx21-..."), so match on both.
+      const re = /anime_id:"([^"]+)",anilist_id:(\d+),title:\{[^}]*\},cover_image:\{[^}]*?\/cover\/\w+\/b[a-z]*(\d+)-/g;
       let m;
       while ((m = re.exec(html))) {
-        if (m[2] === String(id)) {
+        if (m[2] === String(id) || m[3] === String(id)) {
           res.setHeader('Cache-Control', 's-maxage=86400, stale-while-revalidate');
           return res.redirect(302, `${BASE}/watch/${m[1]}?ep=1&lang=sub`);
         }
