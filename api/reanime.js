@@ -9,7 +9,7 @@ export default async function handler(req, res) {
   const searchUrl = `${BASE}/search?q=${encodeURIComponent(title)}`;
 
   try {
-    if (/^d{1,9}$/.test(id) && title) {
+    if (/^\d{1,9}$/.test(id) && title) {
       const r = await fetch(searchUrl, {
         headers: { 'User-Agent': 'Mozilla/5.0' },
         signal: AbortSignal.timeout(8000),
