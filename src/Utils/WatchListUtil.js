@@ -1,4 +1,4 @@
-import { getDatabase, ref, set } from 'firebase/database';
+import { getDatabase, ref, runTransaction, set } from 'firebase/database';
 import { app } from '../Utils/Firebase';
 
 // Add anime to user's watchlist
@@ -13,7 +13,7 @@ export const addToWatchlist = async (user, anime) => {
     const animeData = {
       id: anime.mal_id.toString(),
       title: anime.title,
-      image: anime.images.jpg.large_image_url || anime.images.jpg.image_url,
+      image: anime.images?.jpg?.large_image_url || anime.images?.jpg?.image_url || null,
       type: anime.type || "Unknown",
       score: anime.score || null,
       status: "Not Watched",
@@ -22,7 +22,8 @@ export const addToWatchlist = async (user, anime) => {
       addedAt: new Date().toISOString()
     };
 
-    await set(ref(db, `users/${user.uid}/watchlist/${anime.mal_id}`), animeData);
+    await runTransaction(ref(db, `users/${user.uid}/watchlist/${anime.mal_id}`),
+      current => current == null ? animeData : undefined, { applyLocally: false });
     return { success: true, message: "Added to watchlist" };
   } catch (error) {
     console.error("Error adding to watchlist:", error);

@@ -6,6 +6,7 @@ const BASE = 'https://reanime.cz';
 export default async function handler(req, res) {
   const { id = '' } = req.query;
   const title = String(req.query.title || '').slice(0, 200);
+  const episode = /^[1-9]\d{0,5}$/.test(String(req.query.ep)) ? Number(req.query.ep) : 1;
   const searchUrl = `${BASE}/search?q=${encodeURIComponent(title)}`;
 
   try {
@@ -22,7 +23,7 @@ export default async function handler(req, res) {
       while ((m = re.exec(html))) {
         if (m[2] === String(id) || m[3] === String(id)) {
           res.setHeader('Cache-Control', 's-maxage=86400, stale-while-revalidate');
-          return res.redirect(302, `${BASE}/watch/${m[1]}?ep=1&lang=sub`);
+          return res.redirect(302, `${BASE}/watch/${m[1]}?ep=${episode}&lang=sub`);
         }
       }
     }

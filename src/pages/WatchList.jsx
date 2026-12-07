@@ -83,10 +83,11 @@ const WatchList = () => {
   };
 
   // Episode progress: +/- one episode. Reaching the last episode marks it watched.
-  const changeProgress = async (anime, delta) => {
+  const changeProgress = async (anime, episode) => {
     if (!user) return;
     const max = anime.episodes || Infinity;
-    const next = Math.min(max, Math.max(0, progressOf(anime) + delta));
+    if (!Number.isSafeInteger(episode) || episode < 0 || episode > max || episode === progressOf(anime)) return;
+    const next = episode;
     const patch = { progress: next };
     if (anime.episodes && next >= anime.episodes) patch.status = 'Watched';
     else if (anime.status === 'Watched') patch.status = 'Not Watched';
@@ -247,19 +248,34 @@ const WatchList = () => {
                 {/* Episode progress */}
                 <div className="mt-2 flex items-center gap-2 px-1 text-xs text-gray-300">
                   <button
-                    onClick={() => changeProgress(anime, -1)}
+                    onClick={() => changeProgress(anime, progress - 1)}
                     disabled={progress === 0}
                     aria-label={`Previous episode for ${anime.title}`}
                     className="flex h-6 w-6 items-center justify-center rounded border border-white/15 bg-white/5 transition hover:bg-white/10 disabled:opacity-40"
                   >
                     <Minus className="h-3 w-3" />
                   </button>
-                  <span className="min-w-[4.5rem] text-center">
-                    Ep {progress}
-                    {anime.episodes ? ` / ${anime.episodes}` : ''}
-                  </span>
+                  <label className="flex min-w-0 flex-wrap items-center justify-center gap-1">
+                    Ep
+                    <input key={progress} type="number" inputMode="numeric" min="0" max={anime.episodes || undefined}
+                      defaultValue={progress} aria-label={`Last episode finished for ${anime.title}`}
+                      className="w-12 rounded border border-white/20 bg-[#12121c] py-1 text-center"
+                      onFocus={e => e.target.select()}
+                      onKeyDown={e => {
+                        if (e.key === 'Escape') e.currentTarget.value = String(progress);
+                        if (e.key === 'Enter' || e.key === 'Escape') e.currentTarget.blur();
+                      }}
+                      onBlur={e => {
+                        const input = e.currentTarget;
+                        if (input.validity.valid && Number.isSafeInteger(input.valueAsNumber)) {
+                          changeProgress(anime, input.valueAsNumber);
+                        } else input.value = String(progress);
+                      }}
+                    />
+                    {anime.episodes ? `/ ${anime.episodes}` : ''}
+                  </label>
                   <button
-                    onClick={() => changeProgress(anime, 1)}
+                    onClick={() => changeProgress(anime, progress + 1)}
                     disabled={!!anime.episodes && progress >= anime.episodes}
                     aria-label={`Next episode for ${anime.title}`}
                     className="flex h-6 w-6 items-center justify-center rounded border border-white/15 bg-white/5 transition hover:bg-white/10 disabled:opacity-40"
@@ -273,7 +289,7 @@ const WatchList = () => {
                   </div>
                 ) : null}
 
-                <div className="mt-2 flex items-center gap-2 px-1">
+                <div className="mt-2 flex flex-wrap items-center gap-2 px-1">
                   <button
                     onClick={() => toggleWatchStatus(anime)}
                     className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium transition ${
@@ -283,7 +299,8 @@ const WatchList = () => {
                     {watched ? <CheckCircle2 className="h-3.5 w-3.5" /> : <Circle className="h-3.5 w-3.5" />}
                     {watched ? 'Watched' : 'Mark watched'}
                   </button>
-                  <WatchButton anime={{ mal_id: anime.id, title: anime.title }} />
+                  <WatchButton anime={{ mal_id: anime.id, title: anime.title }} alreadySaved
+                    episode={watched ? 1 : Math.min(progress + 1, anime.episodes || Infinity)} />
                 </div>
               </article>
             );
